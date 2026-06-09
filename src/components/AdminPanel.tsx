@@ -11,6 +11,8 @@ import {
   Equipment,
   GalleryItem,
   ProjectCategory,
+  UserProfile,
+  ContactInfo,
 } from "../types";
 import { categoryTranslations, statusTranslations } from "../data";
 import {
@@ -30,13 +32,16 @@ import {
   LogOut,
   Upload,
   AlertTriangle,
+  User,
+  Key,
 } from "lucide-react";
+import { dbService } from "../db/dbService";
 
 interface AdminPanelProps {
   isOpen: boolean;
   onClose: () => void;
   isAdmin: boolean;
-  onLogin: (password: string) => boolean;
+  onLogin: (username: string, password: string) => boolean;
   onLogout: () => void;
   projects: Project[];
   setProjects: React.Dispatch<React.SetStateAction<Project[]>>;
@@ -48,9 +53,13 @@ interface AdminPanelProps {
   setEquipment: React.Dispatch<React.SetStateAction<Equipment[]>>;
   gallery: GalleryItem[];
   setGallery: React.Dispatch<React.SetStateAction<GalleryItem[]>>;
+  profile: UserProfile;
+  setProfile: React.Dispatch<React.SetStateAction<UserProfile | null>>;
+  contact: ContactInfo;
+  setContact: React.Dispatch<React.SetStateAction<ContactInfo | null>>;
 }
 
-type AdminTab = "projects" | "activities" | "reports" | "equipment" | "gallery";
+type AdminTab = "activities" | "projects" | "reports" | "equipment" | "gallery" | "profile" | "security";
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({
   isOpen,
@@ -68,11 +77,38 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   setEquipment,
   gallery,
   setGallery,
+  profile,
+  setProfile,
+  contact,
+  setContact,
 }) => {
   const [activeTab, setActiveTab] = useState<AdminTab>("activities");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
+
+  // States to change admin credentials
+  const [newUsername, setNewUsername] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [credsSuccessMessage, setCredsSuccessMessage] = useState("");
+  const [credsErrorMessage, setCredsErrorMessage] = useState("");
+
+  // States to edit user profile
+  const [profileName, setProfileName] = useState(profile.fullName);
+  const [profileTitle, setProfileTitle] = useState(profile.title);
+  const [profileBio, setProfileBio] = useState(profile.bio);
+  const [profilePhoto, setProfilePhoto] = useState(profile.photo);
+
+  // States to edit contacts
+  const [contactPhone, setContactPhone] = useState(contact.phone);
+  const [contactEmail, setContactEmail] = useState(contact.email);
+  const [contactWhatsApp, setContactWhatsApp] = useState(contact.whatsapp);
+  const [contactLinkedIn, setContactLinkedIn] = useState(contact.linkedin);
+  const [contactLocation, setContactLocation] = useState(contact.location);
+
+  const [profileSuccessMessage, setProfileSuccessMessage] = useState("");
 
   // CRUD actions state
   const [editProject, setEditProject] = useState<Partial<Project> | null>(null);
@@ -88,13 +124,67 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
   const handleLoginSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const success = onLogin(password);
+    const success = onLogin(username, password);
     if (success) {
       setLoginError("");
+      setUsername("");
       setPassword("");
     } else {
-      setLoginError("كلمة المرور غير صحيحة. يرجى إدخال كلمة مرور المشرف الصحيحة.");
+      setLoginError("اسم المستخدم أو كلمة المرور غير صحيحة. يرجى إدخال البيانات الصحيحة.");
     }
+  };
+
+  const handleSaveProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    const updatedProfile: UserProfile = {
+      ...profile,
+      fullName: profileName,
+      title: profileTitle,
+      bio: profileBio,
+      photo: profilePhoto,
+    };
+    dbService.saveUserProfile(updatedProfile);
+    setProfile(updatedProfile);
+
+    const updatedContact = {
+      phone: contactPhone,
+      email: contactEmail,
+      whatsapp: contactWhatsApp,
+      linkedin: contactLinkedIn,
+      location: contactLocation,
+    };
+    dbService.saveContactInfo(updatedContact);
+    setContact(updatedContact);
+
+    setProfileSuccessMessage("تم حفظ وتحديث غلاف السيرة ومعلومات المهندس بنجاح ومزامنتها للزوار!");
+    setTimeout(() => {
+      setProfileSuccessMessage("");
+    }, 5000);
+  };
+
+  const handleSaveAdminCreds = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newUsername.trim() || !newPassword) {
+      setCredsErrorMessage("يرجى كتابة اسم المستخدم الجديد ومفتاح المرور.");
+      setCredsSuccessMessage("");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setCredsErrorMessage("عذراً، كلمة المرور غير متطابقة مع التأكيد.");
+      setCredsSuccessMessage("");
+      return;
+    }
+
+    dbService.saveAdminCredentials(newUsername.trim(), newPassword);
+    setCredsSuccessMessage("تم تعديل اسم المستخدم وكلمة السر بنجاح! يرجى استخدامها في المرات القادمة.");
+    setCredsErrorMessage("");
+    setNewUsername("");
+    setNewPassword("");
+    setConfirmPassword("");
+
+    setTimeout(() => {
+      setCredsSuccessMessage("");
+    }, 6000);
   };
 
   // --- CRUD SAVING UTILITIES ---
@@ -318,32 +408,46 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </p>
           </div>
 
-          <form onSubmit={handleLoginSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-350 mb-1.5 justify-self-start">
-                أدخل كلمة المرور الفيدرالية للمشرف
+          <form onSubmit={handleLoginSubmit} className="space-y-4 text-right">
+            <div className="space-y-1">
+              <label className="block text-xs font-semibold text-slate-350 pr-1">
+                اسم المستخدم
+              </label>
+              <input
+                type="text"
+                placeholder="مثال: admin"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                autofocus
+                className="w-full bg-slate-950/80 border border-slate-850 px-4 py-2.5 rounded-xl text-center font-mono text-slate-100 focus:border-indigo-500 focus:outline-none placeholder-slate-700"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-xs font-semibold text-slate-350 pr-1">
+                كلمة المرور
               </label>
               <input
                 type="password"
                 placeholder="••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                autofocus
-                className="w-full bg-slate-950/80 border border-slate-850 px-4 py-3 rounded-xl text-center font-mono tracking-widest text-slate-100 focus:border-indigo-500 focus:outline-none placeholder-slate-650"
+                className="w-full bg-slate-950/80 border border-slate-850 px-4 py-2.5 rounded-xl text-center font-mono tracking-widest text-slate-100 focus:border-indigo-500 focus:outline-none placeholder-slate-700"
               />
-              <span className="block text-[10px] text-indigo-400/80 mt-1 pb-1">
-                تلميح للمعاينة السريعة: كلمة المرور الافتراضية هي <span className="font-mono bg-slate-950 px-2 py-0.5 rounded text-white font-bold select-all">admin</span>
-              </span>
             </div>
 
+            <span className="block text-[10px] text-center text-indigo-400/80 mt-1 pb-1">
+              تلميح للمعاينة السريعة: اليوزر والـ Password الافتراضي هما <span className="font-mono bg-slate-950 px-2 py-0.5 rounded text-white font-bold select-all">admin</span> / <span className="font-mono bg-slate-950 px-2 py-0.5 rounded text-white font-bold select-all">admin</span>
+            </span>
+
             {loginError && (
-              <div className="text-xs bg-rose-950/20 text-rose-400 p-3 rounded-lg border border-rose-950/30 font-semibold leading-relaxed flex items-center gap-1.5">
+              <div className="text-xs bg-rose-950/20 text-rose-400 p-3 rounded-lg border border-rose-950/30 font-semibold leading-relaxed flex items-center justify-center gap-1.5">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 <span>{loginError}</span>
               </div>
             )}
 
-            <div className="flex gap-2">
+            <div className="flex gap-2 pt-2">
               <button
                 type="submit"
                 className="flex-1 bg-indigo-650 hover:bg-indigo-600 text-white font-bold text-sm py-2.5 rounded-xl transition-all cursor-pointer"
@@ -355,12 +459,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 onClick={onClose}
                 className="flex-1 bg-slate-800 hover:bg-slate-705 text-slate-300 font-bold text-sm py-2.5 rounded-xl transition-all cursor-pointer"
               >
-                بقاء في المعاينة العامة
+                إغلاق المعاينة
               </button>
             </div>
           </form>
           <div className="text-[10px] text-center text-slate-500 font-mono">
-            NODE IDENTITY: control.mogma@gmail.com
+            NODE IDENTITY: {contactEmail}
           </div>
         </div>
       ) : (
@@ -439,71 +543,89 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             >
               معرض الصور الفني ({gallery.length})
             </button>
+            <button
+              onClick={() => { setActiveTab("profile"); setSearchQuery(""); }}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0 ${
+                activeTab === "profile" ? "bg-indigo-650 text-white" : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              بيانات المهندس والاتصال
+            </button>
+            <button
+              onClick={() => { setActiveTab("security"); setSearchQuery(""); }}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0 ${
+                activeTab === "security" ? "bg-indigo-650 text-white" : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              إعدادات الأمان وحساب العبور
+            </button>
           </div>
 
           {/* Core Body: Scrollable with dynamic CRUD listings */}
           <div className="flex-1 p-6 overflow-y-auto bg-slate-900/40">
             
             {/* SEARCH AND ADD ACTION HEADER */}
-            <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-6 select-none bg-slate-950/20 p-4 rounded-xl border border-slate-850">
-              <div className="relative w-full sm:max-w-xs">
-                <Search className="absolute right-3 top-2.5 text-slate-500 w-4 h-4" />
-                <input
-                  type="text"
-                  placeholder="ابحث في السجلات والتوجيهات..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-800 pr-9 pl-3 py-1.5 rounded-lg text-slate-300 placeholder-slate-550 text-xs focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
+            {activeTab !== "profile" && activeTab !== "security" && (
+              <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-6 select-none bg-slate-950/20 p-4 rounded-xl border border-slate-850">
+                <div className="relative w-full sm:max-w-xs">
+                  <Search className="absolute right-3 top-2.5 text-slate-500 w-4 h-4" />
+                  <input
+                    type="text"
+                    placeholder="ابحث في السجلات والتوجيهات..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full bg-slate-900 border border-slate-800 pr-9 pl-3 py-1.5 rounded-lg text-slate-300 placeholder-slate-550 text-xs focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
 
-              {/* Dynamic Add Buttons according to current open tab */}
-              {activeTab === "activities" && (
-                <button
-                  onClick={() => setEditActivity({})}
-                  className="w-full sm:w-auto flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-550 text-white text-xs px-4 py-2 rounded-xl cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>إضافة نشاط يومي جديد</span>
-                </button>
-              )}
-              {activeTab === "projects" && (
-                <button
-                  onClick={() => setEditProject({})}
-                  className="w-full sm:w-auto flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-550 text-white text-xs px-4 py-2 rounded-xl cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>إضافة مشروع تقني</span>
-                </button>
-              )}
-              {activeTab === "reports" && (
-                <button
-                  onClick={() => setEditReport({})}
-                  className="w-full sm:w-auto flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-550 text-white text-xs px-4 py-2 rounded-xl cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>إضافة تقرير فني</span>
-                </button>
-              )}
-              {activeTab === "equipment" && (
-                <button
-                  onClick={() => setEditEquipment({})}
-                  className="w-full sm:w-auto flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-550 text-white text-xs px-4 py-2 rounded-xl cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>إضافة جهاز جديد للشبكة</span>
-                </button>
-              )}
-              {activeTab === "gallery" && (
-                <button
-                  onClick={() => setEditGallery({})}
-                  className="w-full sm:w-auto flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-550 text-white text-xs px-4 py-2 rounded-xl cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>رفع صورة للمعرض</span>
-                </button>
-              )}
-            </div>
+                {/* Dynamic Add Buttons according to current open tab */}
+                {activeTab === "activities" && (
+                  <button
+                    onClick={() => setEditActivity({})}
+                    className="w-full sm:w-auto flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-550 text-white text-xs px-4 py-2 rounded-xl cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>إضافة نشاط يومي جديد</span>
+                  </button>
+                )}
+                {activeTab === "projects" && (
+                  <button
+                    onClick={() => setEditProject({})}
+                    className="w-full sm:w-auto flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-550 text-white text-xs px-4 py-2 rounded-xl cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>إضافة مشروع تقني</span>
+                  </button>
+                )}
+                {activeTab === "reports" && (
+                  <button
+                    onClick={() => setEditReport({})}
+                    className="w-full sm:w-auto flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-550 text-white text-xs px-4 py-2 rounded-xl cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>إضافة تقرير فني</span>
+                  </button>
+                )}
+                {activeTab === "equipment" && (
+                  <button
+                    onClick={() => setEditEquipment({})}
+                    className="w-full sm:w-auto flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-550 text-white text-xs px-4 py-2 rounded-xl cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>إضافة جهاز جديد للشبكة</span>
+                  </button>
+                )}
+                {activeTab === "gallery" && (
+                  <button
+                    onClick={() => setEditGallery({})}
+                    className="w-full sm:w-auto flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-550 text-white text-xs px-4 py-2 rounded-xl cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>رفع صورة للمعرض</span>
+                  </button>
+                )}
+              </div>
+            )}
 
             {/* LISTS CONFIGURATIONS */}
             
@@ -680,6 +802,225 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       </div>
                     </div>
                   ))}
+              </div>
+            )}
+
+            {/* 6. PROFILE EDIT TAB */}
+            {activeTab === "profile" && (
+              <div className="space-y-6 max-w-3xl mx-auto" id="dash-list-profile">
+                <div className="p-5 bg-slate-950/40 border border-slate-850 rounded-2xl">
+                  <div className="flex items-center gap-2 mb-4 border-b border-slate-850 pb-3 text-right">
+                    <User className="w-5 h-5 text-indigo-400" />
+                    <h3 className="text-base font-bold text-white">تعديل معلومات السيرة الفنية والاتصال للمهندس</h3>
+                  </div>
+
+                  <form onSubmit={handleSaveProfile} className="space-y-5 text-right">
+                    {profileSuccessMessage && (
+                      <div className="text-xs bg-emerald-950/30 text-emerald-400 p-3.5 rounded-xl border border-emerald-900/30 font-semibold leading-relaxed flex items-center gap-2 justify-center">
+                        <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400 animate-pulse" />
+                        <span>{profileSuccessMessage}</span>
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-xs text-slate-350 font-semibold pr-1">اسم المهندس بالكامل</label>
+                        <input
+                          type="text"
+                          required
+                          value={profileName}
+                          onChange={(e) => setProfileName(e.target.value)}
+                          className="p-3 bg-slate-950 border border-slate-850 rounded-xl text-slate-200 outline-none text-sm focus:border-indigo-500"
+                        />
+                      </div>
+
+                      <div className="flex flex-col gap-1.5">
+                        <label className="text-xs text-slate-350 font-semibold pr-1">المسمى الوظيفي والتقني</label>
+                        <input
+                          type="text"
+                          required
+                          value={profileTitle}
+                          onChange={(e) => setProfileTitle(e.target.value)}
+                          className="p-3 bg-slate-950 border border-slate-850 rounded-xl text-slate-200 outline-none text-sm focus:border-indigo-500"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs text-slate-350 font-semibold pr-1">رابط الصورة الشخصية (صورة المهندس)</label>
+                      <input
+                        type="text"
+                        required
+                        value={profilePhoto}
+                        onChange={(e) => setProfilePhoto(e.target.value)}
+                        className="p-3 bg-slate-950 border border-slate-850 rounded-xl text-slate-200 outline-none text-xs font-mono focus:border-indigo-500"
+                      />
+                      <span className="text-[10px] text-slate-500">يمكنك استخدام روابط Unsplash أو روابط صور مباشرة على الإنترنت.</span>
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs text-slate-350 font-semibold pr-1">النبذة والخبرات المهنية (Bio)</label>
+                      <textarea
+                        required
+                        value={profileBio}
+                        onChange={(e) => setProfileBio(e.target.value)}
+                        rows={4}
+                        className="p-3 bg-slate-950 border border-slate-850 rounded-xl text-slate-200 outline-none text-sm focus:border-indigo-500 leading-relaxed"
+                      />
+                    </div>
+
+                    <div className="border-t border-slate-850/60 pt-4 mt-6">
+                      <h4 className="text-xs font-bold text-indigo-400 mb-4">بيانات الاتصال والموقع:</h4>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="flex flex-col gap-1.5">
+                          <label className="text-xs text-slate-350 font-semibold pr-1">رقم الهاتف / الجوال</label>
+                          <input
+                            type="text"
+                            required
+                            value={contactPhone}
+                            onChange={(e) => setContactPhone(e.target.value)}
+                            className="p-3 bg-slate-950 border border-slate-850 rounded-xl text-slate-200 outline-none text-sm font-mono text-left focus:border-indigo-500"
+                          />
+                        </div>
+
+                        <div className="flex flex-col gap-1.5">
+                          <label className="text-xs text-slate-350 font-semibold pr-1">البريد الإلكتروني للعمل</label>
+                          <input
+                            type="email"
+                            required
+                            value={contactEmail}
+                            onChange={(e) => setContactEmail(e.target.value)}
+                            className="p-3 bg-slate-950 border border-slate-850 rounded-xl text-slate-200 outline-none text-sm font-mono text-left focus:border-indigo-500"
+                          />
+                        </div>
+
+                        <div className="flex flex-col gap-1.5">
+                          <label className="text-xs text-slate-350 font-semibold pr-1">رابط المحادثة واتساب (WhatsApp)</label>
+                          <input
+                            type="text"
+                            required
+                            value={contactWhatsApp}
+                            onChange={(e) => setContactWhatsApp(e.target.value)}
+                            className="p-3 bg-slate-950 border border-slate-850 rounded-xl text-slate-200 outline-none text-xs font-mono text-left focus:border-indigo-500"
+                          />
+                        </div>
+
+                        <div className="flex flex-col gap-1.5">
+                          <label className="text-xs text-slate-350 font-semibold pr-1">رابط حساب لينكد إن (LinkedIn)</label>
+                          <input
+                            type="text"
+                            required
+                            value={contactLinkedIn}
+                            onChange={(e) => setContactLinkedIn(e.target.value)}
+                            className="p-3 bg-slate-950 border border-slate-850 rounded-xl text-slate-200 outline-none text-xs font-mono text-left focus:border-indigo-500"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col gap-1.5 mt-4">
+                        <label className="text-xs text-slate-350 font-semibold pr-1">موقع المقر / المدينة والدولة</label>
+                        <input
+                          type="text"
+                          required
+                          value={contactLocation}
+                          onChange={(e) => setContactLocation(e.target.value)}
+                          className="p-3 bg-slate-950 border border-slate-850 rounded-xl text-slate-200 outline-none text-sm focus:border-indigo-500"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="pt-4 flex justify-end">
+                      <button
+                        type="submit"
+                        className="bg-indigo-600 hover:bg-indigo-550 text-white font-bold text-sm px-6 py-2.5 rounded-xl cursor-pointer shadow-lg shadow-indigo-600/15"
+                      >
+                        حفظ بيانات ومعلومات المهندس
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            )}
+
+            {/* 7. SECURITY CREDENTIALS TAB */}
+            {activeTab === "security" && (
+              <div className="space-y-6 max-w-lg mx-auto" id="dash-list-security">
+                <div className="p-5 bg-slate-950/40 border border-slate-850 rounded-2xl">
+                  <div className="flex items-center gap-2 mb-4 border-b border-slate-850 pb-3 text-right">
+                    <Key className="w-5 h-5 text-indigo-400" />
+                    <h3 className="text-base font-bold text-white">تعديل بيانات العبور لمشرف السيرفر</h3>
+                  </div>
+
+                  <div className="mb-6 p-4 bg-slate-950 border border-slate-900 rounded-xl text-right">
+                    <h4 className="text-xs font-bold text-cyan-400 mb-2">بيانات الاعتماد الحالية النشطة:</h4>
+                    <p className="text-[11px] text-slate-400 font-mono mb-1">
+                      اسم المستخدم الحالي: <span className="text-white font-bold">{dbService.getAdminCredentials().username}</span>
+                    </p>
+                    <p className="text-[11px] text-slate-400 font-mono">
+                      مستوى المصادقة: <span className="text-emerald-400">ROOT_ADMIN</span>
+                    </p>
+                  </div>
+
+                  <form onSubmit={handleSaveAdminCreds} className="space-y-4 text-right">
+                    {credsSuccessMessage && (
+                      <div className="text-xs bg-emerald-950/20 text-emerald-400 p-3 rounded-lg border border-emerald-900/40 font-semibold leading-relaxed text-center">
+                        {credsSuccessMessage}
+                      </div>
+                    )}
+
+                    {credsErrorMessage && (
+                      <div className="text-xs bg-rose-950/20 text-rose-400 p-3 rounded-lg border border-rose-900/35 font-semibold leading-relaxed text-center">
+                        {credsErrorMessage}
+                      </div>
+                    )}
+
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs text-slate-350 pr-1">اسم المستخدم الجديد (Username)</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="أدخل اسم المستخدم الجديد"
+                        value={newUsername}
+                        onChange={(e) => setNewUsername(e.target.value)}
+                        className="p-3 bg-slate-950 border border-slate-850 rounded-xl text-slate-200 outline-none text-sm focus:border-indigo-500 font-mono text-center"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs text-slate-350 pr-1">كلمة المرور الجديدة (Password)</label>
+                      <input
+                        type="password"
+                        required
+                        placeholder="أدخل الباسورد الجديد"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        className="p-3 bg-slate-950 border border-slate-850 rounded-xl text-slate-200 outline-none text-sm focus:border-indigo-500 font-mono text-center tracking-widest"
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-xs text-slate-350 pr-1">تأكيد كلمة المرور الجديدة</label>
+                      <input
+                        type="password"
+                        required
+                        placeholder="أعد كتابة الباسورد مجدداً"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        className="p-3 bg-slate-950 border border-slate-850 rounded-xl text-slate-200 outline-none text-sm focus:border-indigo-500 font-mono text-center tracking-widest"
+                      />
+                    </div>
+
+                    <div className="pt-3 flex justify-end">
+                      <button
+                        type="submit"
+                        className="bg-indigo-650 hover:bg-indigo-600 text-white font-bold text-sm px-6 py-2.5 rounded-xl cursor-pointer w-full"
+                      >
+                        حفظ وتحديث بيانات الدخول
+                      </button>
+                    </div>
+                  </form>
+                </div>
               </div>
             )}
 

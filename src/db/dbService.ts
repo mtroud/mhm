@@ -243,11 +243,24 @@ export const dbService = {
     return profile;
   },
   
-  // دالة مخصصة لمزامنة/تهيئة مستخدم اختبار المشرف الافتراضي
+  // دالة مخصصة لمزامنة/تهيئة مستخدم المشرف وقدرة تعديلها
   getAdminCredentials() {
-    return {
-      email: "control.mogma@gmail.com",
-      password: "admin", // كلمة المرور الافتراضية بسيطة للمنصة والإنتاج الآمن
-    };
+    initializeStorage();
+    const data = localStorage.getItem("telecom_portfolio_admin_creds");
+    if (!data) {
+      const defaultCreds = {
+        username: "admin",
+        password: "admin",
+      };
+      localStorage.setItem("telecom_portfolio_admin_creds", JSON.stringify(defaultCreds));
+      return defaultCreds;
+    }
+    return JSON.parse(data);
+  },
+  
+  saveAdminCredentials(username: string, password: string) {
+    const creds = { username, password };
+    localStorage.setItem("telecom_portfolio_admin_creds", JSON.stringify(creds));
+    return creds;
   }
 };

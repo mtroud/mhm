@@ -86,9 +86,9 @@ export default function App() {
     return () => clearInterval(interval);
   }, []);
 
-  const handleAdminLogin = (pass: string): boolean => {
+  const handleAdminLogin = (username: string, pass: string): boolean => {
     const creds = dbService.getAdminCredentials();
-    if (pass === creds.password) {
+    if (username.trim() === creds.username && pass === creds.password) {
       setIsAdmin(true);
       localStorage.setItem("telecom_portfolio_isAdmin", "true");
       return true;
@@ -107,99 +107,6 @@ export default function App() {
       <div className="h-screen bg-slate-900 flex flex-col items-center justify-center font-mono text-cyan-400 gap-2">
         <Server className="w-8 h-8 animate-spin" />
         <span>BOOTING_UP_NOC_TERMINAL_NODE...</span>
-      </div>
-    );
-  }
-
-  if (!isAdmin) {
-    const handleGateSubmit = (e: React.FormEvent) => {
-      e.preventDefault();
-      const success = handleAdminLogin(gatePassword);
-      if (success) {
-        setGateError("");
-        setGatePassword("");
-      } else {
-        setGateError("رمز المصادقة غير صحيح. اتصال مرفوض.");
-      }
-    };
-
-    const handleAutoLogin = () => {
-      handleAdminLogin("admin");
-    };
-
-    return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-4 selection:bg-indigo-600 selection:text-white relative overflow-hidden" id="secure-gate-container">
-        {/* Glowing cyber vectors */}
-        <div className="absolute inset-0 z-0 bg-[radial-gradient(circle_at_center,rgba(99,102,241,0.08),transparent_70%)]" />
-        <div className="absolute -top-40 -left-40 w-96 h-96 bg-cyan-500/5 rounded-full blur-3xl" />
-        <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-indigo-500/5 rounded-full blur-3xl" />
-        
-        <div className="w-full max-w-lg bg-slate-900/40 backdrop-blur-md border border-slate-800/80 rounded-3xl p-8 shadow-2xl relative z-10 space-y-6 text-center">
-          <div className="space-y-3">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-520 to-cyan-400 flex items-center justify-center text-white mx-auto shadow-xl shadow-indigo-500/10 border border-indigo-500/20">
-              <Shield className="w-8 h-8 text-cyan-400 animate-pulse" />
-            </div>
-            
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 bg-indigo-950/40 border border-indigo-500/10 px-3 py-1 rounded-full text-[10px] text-indigo-400 font-bold select-none font-mono">
-                SECURE GATEWAY v2.80
-              </div>
-              <h1 className="text-2xl font-extrabold text-white tracking-tight">
-                بوابة الولوج الآمن للحاسب والتحكم
-              </h1>
-              <p className="text-sm font-semibold text-cyan-400">
-                المهندس محمد حسن مطرود
-              </p>
-              <p className="text-xs text-slate-400 max-w-sm mx-auto leading-relaxed">
-                هذا المورد مخصص لمدير الأنظمة المركزية ومصرح له فقط. جميع العمليات والولوج واللحامات مسجلة عبر عنوان الـ IP والاتصال الفيدرالي.
-              </p>
-            </div>
-          </div>
-
-          <form onSubmit={handleGateSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <label className="block text-xs font-bold text-slate-400 text-right pr-1">
-                رمز مصادقة السيرفر (كلمة المرور)
-              </label>
-              <input
-                type="password"
-                placeholder="••••••••"
-                value={gatePassword}
-                onChange={(e) => setGatePassword(e.target.value)}
-                className="w-full bg-slate-950/90 border border-slate-800 px-4 py-3 rounded-xl text-center font-mono tracking-widest text-white focus:border-indigo-500 focus:outline-none placeholder-slate-750 transition-colors"
-              />
-            </div>
-
-            {gateError && (
-              <div className="text-rose-400 bg-rose-950/25 text-xs p-3.5 rounded-xl border border-rose-950/30 font-semibold leading-relaxed flex items-center gap-2 justify-center">
-                <ShieldAlert className="w-4 h-4 shrink-0" />
-                <span>{gateError}</span>
-              </div>
-            )}
-
-            <div className="flex flex-col gap-2.5">
-              <button
-                type="submit"
-                className="w-full bg-indigo-650 hover:bg-indigo-600 text-white font-bold text-sm py-3 rounded-xl transition-all shadow-lg shadow-indigo-600/10 cursor-pointer flex items-center justify-center gap-1.5"
-              >
-                <span>مصادقة العبور والدخول</span>
-              </button>
-              
-              <button
-                type="button"
-                onClick={handleAutoLogin}
-                className="w-full bg-slate-950/60 hover:bg-slate-950 text-indigo-400 hover:text-indigo-300 font-bold text-xs py-2.5 rounded-xl transition-all border border-slate-850 cursor-pointer"
-              >
-                الدخول السريع التلقائي (admin)
-              </button>
-            </div>
-          </form>
-
-          <div className="border-t border-slate-850/60 pt-4 flex justify-between items-center text-[10px] text-slate-500 font-mono select-none">
-            <span>NODE_IDENT: {contact.email}</span>
-            <span>PING: {pingTimer}</span>
-          </div>
-        </div>
       </div>
     );
   }
@@ -397,6 +304,10 @@ export default function App() {
         setEquipment={setEquipment}
         gallery={gallery}
         setGallery={setGallery}
+        profile={profile}
+        setProfile={setProfile}
+        contact={contact}
+        setContact={setContact}
       />
 
     </div>
