@@ -38,6 +38,19 @@ const KEYS = {
 
 // تهيئة البيانات الافتراضية إذا لم تكن موجودة بالتخزين
 const initializeStorage = () => {
+  if (typeof window !== "undefined") {
+    // التحقق مما إذا كان المخزن يحتوي على الاسم القديم للقيام بترقية البيانات تلقائياً للمهندس محمد حسن مطرود
+    const storedUser = localStorage.getItem(KEYS.USER);
+    if (storedUser && storedUser.includes("أحمد الرفاعي")) {
+      localStorage.removeItem(KEYS.USER);
+      localStorage.removeItem(KEYS.CONTACT);
+      localStorage.removeItem(KEYS.REPORTS);
+      localStorage.removeItem(KEYS.PROJECTS);
+      localStorage.removeItem(KEYS.ACTIVITIES);
+      localStorage.removeItem(KEYS.GALLERY);
+    }
+  }
+
   if (!localStorage.getItem(KEYS.PROJECTS)) {
     localStorage.setItem(KEYS.PROJECTS, JSON.stringify(initialProjects));
   }

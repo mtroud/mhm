@@ -110,7 +110,7 @@ export const AboutAndCertifications: React.FC<AboutAndCertificationsProps> = ({
             </div>
             
             <h2 className="text-3xl font-extrabold text-white">
-              المهندس أحمد الرفاعي
+              المهندس محمد حسن مطرود
             </h2>
             <p className="text-cyan-400 text-sm font-mono tracking-wide leading-none">
               TELECOM & SYSTEMS NETWORK SECURITY ENGINEER

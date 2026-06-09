@@ -63,7 +63,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
           <div>
             <div className="text-md font-bold tracking-tight text-white flex items-center gap-1.5 leading-none">
-              أحمد الرفاعي
+              محمد حسن مطرود
             </div>
             <div className="text-[10px] text-cyan-400 font-mono mt-1" id="nav-status-msg">
               SYSTEM_SECURE_NODE: ACTIVE
@@ -183,7 +183,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <div className="pt-2 border-t border-slate-800 flex items-center justify-between" id="mobile-nav-footer">
             <div className="text-[11px] text-slate-400">
-              المتحكم: <span className="text-cyan-400">أحمد الرفاعي</span>
+              المتحكم: <span className="text-cyan-400">محمد حسن مطرود</span>
             </div>
             {isAdmin ? (
               <div className="flex gap-2">

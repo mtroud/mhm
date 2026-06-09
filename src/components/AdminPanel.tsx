@@ -183,7 +183,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       title: editReport.title,
       type: editReport.type || "monthly",
       date: editReport.date || new Date().toISOString().split("T")[0],
-      author: editReport.author || "أحمد الرفاعي",
+      author: editReport.author || "محمد حسن مطرود",
       summary: editReport.summary || "",
       metrics: editReport.metrics || [],
       fileUrl: editReport.fileUrl || "#",

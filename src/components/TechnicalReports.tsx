@@ -69,7 +69,7 @@ export const TechnicalReports: React.FC<TechnicalReportsProps> = ({ reports }) =
             </head>
             <body>
               <div class="header">
-                <div class="logo">الشبكة المركزية للمهندس أحمد الرفاعي</div>
+                <div class="logo">الشبكة المركزية للمهندس محمد حسن مطرود</div>
                 <h2>تقرير فني رسمي هندسي ومعايرة</h2>
               </div>
               <div class="meta">

@@ -46,7 +46,7 @@ export const statusTranslations: Record<string, string> = {
 };
 
 export const userProfile: UserProfile = {
-  fullName: "المهندس أحمد الرفاعي",
+  fullName: "المهندس محمد حسن مطرود",
   title: "مهندس اتصالات وشبكات متقدمة | أنظمة التحكم والإنترنت",
   bio: "مهندس متخصص ذو خبرة تزيد عن 8 سنوات في تصميم وتطوير شبكات الاتصالات، وصيانة البنى التحتية المتطورة للإنترنت، وإدارة أنظمة المراقبة والتحكم المتقدمة. متخصص في أنظمة الراوتينغ والـ Switching للشركات الكبرى، وحلول الألياف الضوئية، وتكامل بروتوكولات التحكم الصناعية والأجهزة الذكية.",
   photo: "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&q=80&w=400",
@@ -63,7 +63,7 @@ export const contactInfo: ContactInfo = {
   phone: "+966 50 782 1199",
   email: "control.mogma@gmail.com",
   whatsapp: "https://wa.me/966507821199",
-  linkedin: "https://linkedin.com/in/eng-ahmed-rifai",
+  linkedin: "https://linkedin.com/in/eng-mohammed-matroud",
   location: "الرياض، المملكة العربية السعودية",
 };
 
@@ -176,7 +176,7 @@ export const initialReports: Report[] = [
     title: "التقرير الفني الشامل لسلامة واستقرار الشبكة اللاسلكية",
     type: "monthly",
     date: "2026-05-31",
-    author: "أحمد الرفاعي",
+    author: "محمد حسن مطرود",
     summary: "يلخص هذا التقرير جودة الإرسال الترددي ونسبة التشويش لروابط الميكروويف والوصلات اللاسلكية بين منشآت المبنى خلال شهر مايو 2026، مع تحديد نقاط الضعف وتوصيات تحسين معدلات الانعكاس.",
     metrics: [
       { label: "معدل استقرار الإشارة (SLA)", value: "99.98%" },
@@ -191,7 +191,7 @@ export const initialReports: Report[] = [
     title: "تقرير استكمال مشروع إعداد الخوادم وتخزين البيانات SAN",
     type: "project",
     date: "2026-04-12",
-    author: "أحمد الرفاعي",
+    author: "محمد حسن مطرود",
     summary: "توثيق فني لكيفية إعداد وتهيئة مصفوفة التخزين SAN من شركة HP وتوزيع الأقسام المشتركة، مع كود النسخ الاحتياطي التلقائي ومؤشرات الأداء للغرفة المبردة.",
     metrics: [
       { label: "السعة التخزينية المفعلة", value: "120 TB" },
@@ -206,7 +206,7 @@ export const initialReports: Report[] = [
     title: "التقرير الدوري لصيانة أنظمة التحكم والحماية ومبردات السيرفرات",
     type: "maintenance",
     date: "2026-05-02",
-    author: "أحمد الرفاعي",
+    author: "محمد حسن مطرود",
     summary: "مراجعة دورية لدرجات الحرارة داخل القاعة الساخنة والباردة لمركز البيانات، والتأكد من صيانة مبردات الدقة الحجمية واختبار تشغيل تيار الطوارئ (UPS).",
     metrics: [
       { label: "درجة حرارة مركز البيانات", value: "19°C - 21°C" },
